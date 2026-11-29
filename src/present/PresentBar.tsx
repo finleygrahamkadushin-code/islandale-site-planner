@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { invalidate } from '@react-three/fiber'
-import { Camera, LogOut, Pause, Play, Rotate3d } from 'lucide-react'
+import { Camera, ChevronLeft, ChevronRight, LogOut, Pause, Play, Rotate3d } from 'lucide-react'
 import { usePlanStore } from '../store/planStore'
 import { SAVED_VIEWS } from '../scene/views'
 import { SEASONS } from '../site/environment/sun'
@@ -8,6 +8,7 @@ import { Tip } from '../guide/Tip'
 import { usePresent, useSunHour } from './present'
 import { useViewHud } from './viewState'
 import { clockText, hourAt, playLength } from './sunTimeline'
+import { TALK_TOUR } from './talkTour'
 
 const reducedMotion = (): boolean => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
@@ -61,13 +62,51 @@ function useFullScreen(): void {
   }, [presenting])
 }
 
-/** Present mode's controls (4D): the saved views, the sun, the slow orbit, a picture, and Leave. */
+/** Present mode's controls (4D): the talk tour, the saved views, the sun, the slow orbit, a picture, and Leave. */
 export function PresentBar() {
   const presenting = usePresent((s) => s.presenting)
   useSunPlayer()
   useFullScreen()
   if (!presenting) return null
   return <Bar />
+}
+
+/** The stop's title and what to look at, large at the top of the view, for the people watching. */
+function TourTitle() {
+  const tour = usePresent((s) => s.tour)
+  if (tour === null) return null
+  const stop = TALK_TOUR[tour]
+  return (
+    <div className="present-tour-title" role="status" aria-live="polite" data-testid="present-tour-title">
+      <strong>{stop.caption}</strong>
+      <span>{stop.note}</span>
+    </div>
+  )
+}
+
+/** The talk tour's place and its two steps: Back, which stop of how many, Next. The arrow keys do the same. */
+function TourSteps() {
+  const tour = usePresent((s) => s.tour)
+  const { tourNext, tourBack } = usePresent.getState()
+  const last = TALK_TOUR.length - 1
+  const caption = tour === null ? 'Talk tour: press → to start' : `${tour + 1} of ${TALK_TOUR.length}`
+  return (
+    <div className="present-tour" role="group" aria-label="Talk tour">
+      <Tip label="Previous stop" keyHint="←" side="top">
+        <button type="button" className="icon-only" aria-label="Previous stop" onClick={tourBack} disabled={tour === null || tour === 0} data-testid="present-tour-back">
+          <ChevronLeft size={18} aria-hidden="true" />
+        </button>
+      </Tip>
+      <span className="present-tour-caption" data-testid="present-tour-caption">
+        {caption}
+      </span>
+      <Tip label={tour === null ? 'Start the talk tour' : 'Next stop'} keyHint="→" side="top">
+        <button type="button" className="icon-only" aria-label={tour === null ? 'Start the talk tour' : 'Next stop'} onClick={tourNext} disabled={tour === last} data-testid="present-tour-next">
+          <ChevronRight size={18} aria-hidden="true" />
+        </button>
+      </Tip>
+    </div>
+  )
 }
 
 function Bar() {
@@ -79,9 +118,14 @@ function Bar() {
   const requestView = usePlanStore((s) => s.requestView)
   const current = usePlanStore((s) => s.viewRequest?.id)
   const snapshot = useViewHud((s) => s.snapshot)
+  // on a tour stop the bar shrinks to the steps and the controls, so it covers less of the view
+  const touring = usePresent((s) => s.tour !== null)
   return (
-    <div className="present-bar" role="toolbar" aria-label="Present" data-testid="present-bar">
-      <nav className="present-views" aria-label="Saved views">
+    <>
+    <TourTitle />
+    <div className={`present-bar${touring ? ' touring' : ''}`} role="toolbar" aria-label="Present" data-testid="present-bar">
+      <TourSteps />
+      <nav className="present-views" aria-label="Saved views" hidden={touring}>
         {SAVED_VIEWS.map((v) => (
           <Tip key={v.id} label={v.hint} side="top">
             <button type="button" className={current === v.id ? 'on' : ''} aria-pressed={current === v.id} onClick={() => requestView(v.id)} data-testid={`present-view-${v.id}`}>
@@ -117,5 +161,6 @@ function Bar() {
         </Tip>
       </div>
     </div>
+    </>
   )
 }

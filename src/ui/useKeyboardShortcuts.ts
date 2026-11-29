@@ -10,6 +10,7 @@ import { useGuideMode } from '../guide/mode'
 import { arrowStep } from '../tools/arrowSteps'
 import { announce, positionWords } from './announce'
 import { isPresenting, usePresent } from '../present/present'
+import { tourKey } from '../present/talkTour'
 import { useConfirm } from '../guide/confirm'
 import { useIsolate } from '../tools/isolate'
 import { keepsKey, keyTargetOf, searchChordFromField } from './keyOwner'
@@ -33,9 +34,15 @@ export function useKeyboardShortcuts(): void {
       // single-character shortcuts turned off (R10.5): arrows, Escape, Delete and the Ctrl / Cmd chords still work
       if (singleKeyOff(e)) return
       if (document.querySelector(MODAL_SELECTOR)) return
-      // Present mode (4D): no editing keys; Escape leaves
+      // Present mode (4D): no editing keys; Escape leaves, and the arrows step the talk tour
       if (isPresenting()) {
         if (e.key === 'Escape') usePresent.getState().leave()
+        const step = e.metaKey || e.ctrlKey || e.altKey ? null : tourKey(e.key)
+        if (step) {
+          e.preventDefault()
+          if (step === 'next') usePresent.getState().tourNext()
+          else usePresent.getState().tourBack()
+        }
         return
       }
       const s = usePlanStore.getState()

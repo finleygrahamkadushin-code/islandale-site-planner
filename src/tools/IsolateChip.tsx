@@ -7,6 +7,8 @@ import { isolationAlive, useIsolate } from './isolate'
  * The chip over the view while something is isolated: what is being edited,
  * Fade or Hide for the rest, and Done. It also ends isolation when Present
  * mode starts or when undo, delete or a scheme load takes away what was isolated.
+ * A talk-tour stop is the one isolation Present keeps: the tour sets it to fade
+ * everything but the stop's subject (../present/present.ts, tourGo).
  */
 export function IsolateChip() {
   const isolation = useIsolate((s) => s.isolation)
@@ -15,10 +17,11 @@ export function IsolateChip() {
   const leave = useIsolate((s) => s.leave)
   const plan = usePlanStore((s) => s.plan)
   const presenting = usePresent((s) => s.presenting)
+  const touring = usePresent((s) => s.tour !== null)
 
   useEffect(() => {
-    if (isolation && (presenting || !isolationAlive(isolation, plan))) leave()
-  }, [isolation, plan, presenting, leave])
+    if (isolation && ((presenting && !touring) || !isolationAlive(isolation, plan))) leave()
+  }, [isolation, plan, presenting, touring, leave])
 
   if (!isolation || presenting) return null
   return (

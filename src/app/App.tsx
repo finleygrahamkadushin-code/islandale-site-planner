@@ -48,12 +48,14 @@ function EditorCrash() {
 export function App() {
   useKeyboardShortcuts()
   const presenting = usePresent((s) => s.presenting)
+  // the talk tour is on a stop: its name labels show, where Present otherwise hides every label
+  const touring = usePresent((s) => s.presenting && s.tour !== null)
   const interiorOpen = useInteriorView((s) => s.objectId !== null)
   // a chunk that failed to load stays failed inside React.lazy, so a fresh one lets the next open try again
   const [InteriorEditor, setInteriorEditor] = useState(lazyInteriorEditor)
   return (
     <TipProvider>
-    <div className={`app${presenting ? ' presenting' : ''}`}>
+    <div className={`app${presenting ? ' presenting' : ''}${touring ? ' touring' : ''}`}>
       <TopBar />
       <ErrorBoundary name="3D view" fallback={(retry) => <SceneCrash retry={retry} />}>
         <Scene />

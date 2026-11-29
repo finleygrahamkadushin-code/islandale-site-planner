@@ -1,9 +1,16 @@
 import { create } from 'zustand'
+import type { CameraPose } from './views'
 
 /** A request to fly the camera to one object (F, or "Fly to" in command search); `n` makes a repeat request fly again. View state. */
 export const useFocusRequest = create<{ readonly request: { readonly id: string; readonly n: number } | null; readonly flyTo: (id: string) => void }>((set, get) => ({
   request: null,
   flyTo: (id) => set({ request: { id, n: (get().request?.n ?? 0) + 1 } }),
+}))
+
+/** A request to fly the camera to a given pose (the talk tour's stops); `n` makes a repeat request fly again. View state. */
+export const usePoseRequest = create<{ readonly request: { readonly pose: CameraPose; readonly n: number } | null; readonly flyToPose: (pose: CameraPose) => void }>((set, get) => ({
+  request: null,
+  flyToPose: (pose) => set({ request: { pose, n: (get().request?.n ?? 0) + 1 } }),
 }))
 
 type SitePoint = { readonly x: number; readonly n: number }

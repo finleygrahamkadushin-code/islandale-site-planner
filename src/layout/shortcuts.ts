@@ -44,6 +44,7 @@ export const SHORTCUT_GROUPS: readonly { readonly title: string; readonly items:
       { keys: '1 2 3 4', does: 'Realistic, White model, Sketch, Diagram' },
       { keys: keys('Mod+K'), does: 'Search every action and setting' },
       { keys: keys('Mod+Z'), does: 'Undo (with Shift: redo)' },
+      { keys: '← / →', does: 'While presenting, the talk tour’s previous and next stop (Page Up / Page Down too)' },
       { keys: '?', does: 'This sheet' },
     ],
   },

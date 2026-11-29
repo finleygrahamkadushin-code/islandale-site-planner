@@ -1,6 +1,6 @@
 import { elevationAt } from '../site/terrain'
 import type { Site } from '../site/types'
-import type { Environment } from '../store/types'
+import type { Environment, Plan } from '../store/types'
 
 export type ViewId = 'overview' | 'water' | 'entry' | 'sunset' | 'top'
 
@@ -20,7 +20,17 @@ export interface CameraPose {
   readonly environment?: Partial<Environment>
 }
 
-const S = (x: number, n: number, z: number): [number, number, number] => [x, z, -n]
+/** The middle of the shown buildings (site metres), or undefined with none: what the Overview frames. */
+export function buildingsCentre(plan: Plan): readonly [number, number] | undefined {
+  const houses = plan.order.map((id) => plan.objects[id]).filter((o) => o.type === 'house' && !o.hidden)
+  if (!houses.length) return undefined
+  return [houses.reduce((a, o) => a + o.position.x, 0) / houses.length, houses.reduce((a, o) => a + o.position.n, 0) / houses.length]
+}
+
+/** A site point (x east, n north, z up, metres) as scene coordinates. */
+export const scenePoint = (x: number, n: number, z: number): [number, number, number] => [x, z, -n]
+
+const S = scenePoint
 
 /** Camera poses computed from the site, so they stay right if the data changes. */
 /** `focus` is the centre of the buildings (site metres), when there are any. */

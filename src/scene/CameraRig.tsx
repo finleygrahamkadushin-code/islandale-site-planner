@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Box3, Raycaster, Vector2, Vector3, type Mesh, type Object3D } from 'three'
 import { usePlanStore } from '../store/planStore'
-import { viewPose } from './views'
-import { setViewCentreSource, useFocusRequest } from './cameraFocus'
+import { buildingsCentre, viewPose } from './views'
+import { setViewCentreSource, useFocusRequest, usePoseRequest } from './cameraFocus'
 import { onGround } from './frame'
 import { PROBES_ON } from '../app/probes'
 
@@ -46,12 +46,7 @@ export function CameraRig() {
 
   useEffect(() => {
     if (!request || !controls) return
-    const plan = usePlanStore.getState().plan
-    const houses = plan.order.map((i) => plan.objects[i]).filter((o) => o.type === 'house' && !o.hidden)
-    const focus = houses.length
-      ? ([houses.reduce((a, o) => a + o.position.x, 0) / houses.length, houses.reduce((a, o) => a + o.position.n, 0) / houses.length] as const)
-      : undefined
-    const pose = viewPose(request.id, site, focus)
+    const pose = viewPose(request.id, site, buildingsCentre(usePlanStore.getState().plan))
     if (pose.environment) setEnvironment(pose.environment)
     flight.current = {
       from: camera.position.clone(),
@@ -62,6 +57,21 @@ export function CameraRig() {
     }
     invalidate()
   }, [request, controls, camera, site, setEnvironment, invalidate])
+
+  // a pose asked for outright (the talk tour's stops): fly there as a saved view does
+  const poseRequest = usePoseRequest((s) => s.request)
+  useEffect(() => {
+    if (!poseRequest || !controls) return
+    const { pose } = poseRequest
+    flight.current = {
+      from: camera.position.clone(),
+      to: new Vector3(...pose.position),
+      fromT: controls.target.clone(),
+      toT: new Vector3(...pose.target),
+      start: null,
+    }
+    invalidate()
+  }, [poseRequest, controls, camera, invalidate])
 
   // F or "Fly to the selection": keep the view direction, come to about 18 m from the object
   const focus = useFocusRequest((s) => s.request)
