@@ -581,6 +581,9 @@ button.primary:hover:not(:disabled) { border-color: var(--fg); }
   max-width: calc(100vw - 32px); padding: 8px 10px; border: 1px solid var(--line); border-radius: 14px;
   background: var(--glass); backdrop-filter: blur(14px); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
 }
+.present-tour { display: flex; align-items: center; gap: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.present-tour .icon-only { min-width: 36px; min-height: 36px; border-radius: 9px; }
+.present-tour-caption { min-width: 300px; text-align: center; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .present-views { display: flex; flex-wrap: wrap; gap: 4px; }
 .present-views button { min-height: 36px; padding: 6px 14px; border-color: transparent; border-radius: 9px; font-size: 14px; }
 .present-views button.on { background: var(--tool-on-bg); border-color: var(--accent); color: var(--fg); }

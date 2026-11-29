@@ -1,13 +1,16 @@
 import { create } from 'zustand'
 import { usePlanStore } from '../store/planStore'
 import type { LabelMode } from '../store/types'
+import { usePoseRequest } from '../scene/cameraFocus'
 import { START_HOUR } from './sunTimeline'
+import { TALK_TOUR, tourPose } from './talkTour'
 
 /**
  * Present mode (4D): the 3D view full screen, no editing. View state in its
  * own small store: never saved, never an undo step. Entering turns labels off
  * and ends any tool; leaving puts labels back. The sun animation's hour is a
- * preview here; the plan's saved time is never changed by it.
+ * preview here; the plan's saved time is never changed by it. The talk tour
+ * (talkTour.ts) steps through its stops here; leaving puts roofs back.
  */
 
 interface PresentState {
@@ -20,12 +23,21 @@ interface PresentState {
   readonly orbit: boolean
   /** What entering changed, to put back on leaving. */
   readonly saved: { readonly labelMode: LabelMode } | null
+  /** The talk tour's current stop (an index into TALK_TOUR), or null before it starts. */
+  readonly tour: number | null
+  /** Whether roofs were off before the tour's first stop, to put back on leaving. */
+  readonly tourSaved: { readonly roofsOff: boolean } | null
   readonly enter: () => void
   readonly leave: () => void
   readonly play: () => void
   readonly pause: () => void
   readonly setPreviewHour: (hour: number | null) => void
   readonly setOrbit: (on: boolean) => void
+  /** Go to a tour stop (clamped to the tour); does nothing outside Present. */
+  readonly tourGo: (index: number) => void
+  /** The next stop, or the first one before the tour has started. */
+  readonly tourNext: () => void
+  readonly tourBack: () => void
 }
 
 export const usePresent = create<PresentState>((set, get) => ({
@@ -34,24 +46,45 @@ export const usePresent = create<PresentState>((set, get) => ({
   previewHour: null,
   orbit: false,
   saved: null,
+  tour: null,
+  tourSaved: null,
   enter: () => {
     if (get().presenting) return
     const s = usePlanStore.getState()
     const saved = { labelMode: s.labelMode }
     s.setTool('select')
     s.setLabelMode('none')
-    set({ presenting: true, saved, playing: false, previewHour: null, orbit: false })
+    set({ presenting: true, saved, playing: false, previewHour: null, orbit: false, tour: null, tourSaved: null })
   },
   leave: () => {
-    const { presenting, saved } = get()
+    const { presenting, saved, tourSaved } = get()
     if (!presenting) return
     if (saved) usePlanStore.getState().setLabelMode(saved.labelMode)
-    set({ presenting: false, saved: null, playing: false, previewHour: null, orbit: false })
+    if (tourSaved) usePlanStore.getState().setRoofsOff(tourSaved.roofsOff)
+    set({ presenting: false, saved: null, playing: false, previewHour: null, orbit: false, tour: null, tourSaved: null })
   },
   play: () => set((s) => ({ playing: true, previewHour: s.previewHour ?? START_HOUR })),
   pause: () => set({ playing: false }),
   setPreviewHour: (previewHour) => set({ previewHour }),
   setOrbit: (orbit) => set({ orbit }),
+  tourGo: (index) => {
+    if (!get().presenting) return
+    const tour = Math.max(0, Math.min(TALK_TOUR.length - 1, Math.round(index)))
+    const stop = TALK_TOUR[tour]
+    const s = usePlanStore.getState()
+    const tourSaved = get().tourSaved ?? { roofsOff: s.roofsOff }
+    s.setRoofsOff(stop.roofsOff)
+    usePoseRequest.getState().flyToPose(tourPose(stop, s.site, s.plan))
+    set({ tour, tourSaved, orbit: stop.orbit })
+  },
+  tourNext: () => {
+    const { tour, tourGo } = get()
+    tourGo(tour === null ? 0 : tour + 1)
+  },
+  tourBack: () => {
+    const { tour, tourGo } = get()
+    tourGo(tour === null ? 0 : tour - 1)
+  },
 }))
 
 /** True while presenting: the plan can't be edited from the view. */

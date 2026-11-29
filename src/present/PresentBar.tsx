@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { invalidate } from '@react-three/fiber'
-import { Camera, LogOut, Pause, Play, Rotate3d } from 'lucide-react'
+import { Camera, ChevronLeft, ChevronRight, LogOut, Pause, Play, Rotate3d } from 'lucide-react'
 import { usePlanStore } from '../store/planStore'
 import { SAVED_VIEWS } from '../scene/views'
 import { SEASONS } from '../site/environment/sun'
@@ -8,6 +8,7 @@ import { Tip } from '../guide/Tip'
 import { usePresent, useSunHour } from './present'
 import { useViewHud } from './viewState'
 import { clockText, hourAt, playLength } from './sunTimeline'
+import { TALK_TOUR } from './talkTour'
 
 const reducedMotion = (): boolean => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
@@ -61,13 +62,38 @@ function useFullScreen(): void {
   }, [presenting])
 }
 
-/** Present mode's controls (4D): the saved views, the sun, the slow orbit, a picture, and Leave. */
+/** Present mode's controls (4D): the talk tour, the saved views, the sun, the slow orbit, a picture, and Leave. */
 export function PresentBar() {
   const presenting = usePresent((s) => s.presenting)
   useSunPlayer()
   useFullScreen()
   if (!presenting) return null
   return <Bar />
+}
+
+/** The talk tour's place and its two steps: Back, the stop's caption, Next. The arrow keys do the same. */
+function TourSteps() {
+  const tour = usePresent((s) => s.tour)
+  const { tourNext, tourBack } = usePresent.getState()
+  const last = TALK_TOUR.length - 1
+  const caption = tour === null ? 'Talk tour: press → to start' : `${tour + 1} of ${TALK_TOUR.length} · ${TALK_TOUR[tour].caption}`
+  return (
+    <div className="present-tour" role="group" aria-label="Talk tour">
+      <Tip label="Previous stop" keyHint="←" side="top">
+        <button type="button" className="icon-only" aria-label="Previous stop" onClick={tourBack} disabled={tour === null || tour === 0} data-testid="present-tour-back">
+          <ChevronLeft size={18} aria-hidden="true" />
+        </button>
+      </Tip>
+      <span className="present-tour-caption" aria-live="polite" data-testid="present-tour-caption">
+        {caption}
+      </span>
+      <Tip label={tour === null ? 'Start the talk tour' : 'Next stop'} keyHint="→" side="top">
+        <button type="button" className="icon-only" aria-label={tour === null ? 'Start the talk tour' : 'Next stop'} onClick={tourNext} disabled={tour === last} data-testid="present-tour-next">
+          <ChevronRight size={18} aria-hidden="true" />
+        </button>
+      </Tip>
+    </div>
+  )
 }
 
 function Bar() {
@@ -81,6 +107,7 @@ function Bar() {
   const snapshot = useViewHud((s) => s.snapshot)
   return (
     <div className="present-bar" role="toolbar" aria-label="Present" data-testid="present-bar">
+      <TourSteps />
       <nav className="present-views" aria-label="Saved views">
         {SAVED_VIEWS.map((v) => (
           <Tip key={v.id} label={v.hint} side="top">
