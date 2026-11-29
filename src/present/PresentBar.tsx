@@ -71,12 +71,25 @@ export function PresentBar() {
   return <Bar />
 }
 
-/** The talk tour's place and its two steps: Back, the stop's caption, Next. The arrow keys do the same. */
+/** The stop's title and what to look at, large at the top of the view, for the people watching. */
+function TourTitle() {
+  const tour = usePresent((s) => s.tour)
+  if (tour === null) return null
+  const stop = TALK_TOUR[tour]
+  return (
+    <div className="present-tour-title" role="status" aria-live="polite" data-testid="present-tour-title">
+      <strong>{stop.caption}</strong>
+      <span>{stop.note}</span>
+    </div>
+  )
+}
+
+/** The talk tour's place and its two steps: Back, which stop of how many, Next. The arrow keys do the same. */
 function TourSteps() {
   const tour = usePresent((s) => s.tour)
   const { tourNext, tourBack } = usePresent.getState()
   const last = TALK_TOUR.length - 1
-  const caption = tour === null ? 'Talk tour: press → to start' : `${tour + 1} of ${TALK_TOUR.length} · ${TALK_TOUR[tour].caption}`
+  const caption = tour === null ? 'Talk tour: press → to start' : `${tour + 1} of ${TALK_TOUR.length}`
   return (
     <div className="present-tour" role="group" aria-label="Talk tour">
       <Tip label="Previous stop" keyHint="←" side="top">
@@ -84,7 +97,7 @@ function TourSteps() {
           <ChevronLeft size={18} aria-hidden="true" />
         </button>
       </Tip>
-      <span className="present-tour-caption" aria-live="polite" data-testid="present-tour-caption">
+      <span className="present-tour-caption" data-testid="present-tour-caption">
         {caption}
       </span>
       <Tip label={tour === null ? 'Start the talk tour' : 'Next stop'} keyHint="→" side="top">
@@ -105,10 +118,14 @@ function Bar() {
   const requestView = usePlanStore((s) => s.requestView)
   const current = usePlanStore((s) => s.viewRequest?.id)
   const snapshot = useViewHud((s) => s.snapshot)
+  // on a tour stop the bar shrinks to the steps and the controls, so it covers less of the view
+  const touring = usePresent((s) => s.tour !== null)
   return (
-    <div className="present-bar" role="toolbar" aria-label="Present" data-testid="present-bar">
+    <>
+    <TourTitle />
+    <div className={`present-bar${touring ? ' touring' : ''}`} role="toolbar" aria-label="Present" data-testid="present-bar">
       <TourSteps />
-      <nav className="present-views" aria-label="Saved views">
+      <nav className="present-views" aria-label="Saved views" hidden={touring}>
         {SAVED_VIEWS.map((v) => (
           <Tip key={v.id} label={v.hint} side="top">
             <button type="button" className={current === v.id ? 'on' : ''} aria-pressed={current === v.id} onClick={() => requestView(v.id)} data-testid={`present-view-${v.id}`}>
@@ -144,5 +161,6 @@ function Bar() {
         </Tip>
       </div>
     </div>
+    </>
   )
 }

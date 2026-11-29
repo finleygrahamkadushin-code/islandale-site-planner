@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { usePlanStore } from '../store/planStore'
 import type { LabelMode } from '../store/types'
 import { usePoseRequest } from '../scene/cameraFocus'
+import { useIsolate, type Isolation } from '../tools/isolate'
 import { START_HOUR } from './sunTimeline'
 import { TALK_TOUR, tourPose } from './talkTour'
 
@@ -25,8 +26,8 @@ interface PresentState {
   readonly saved: { readonly labelMode: LabelMode } | null
   /** The talk tour's current stop (an index into TALK_TOUR), or null before it starts. */
   readonly tour: number | null
-  /** Whether roofs were off before the tour's first stop, to put back on leaving. */
-  readonly tourSaved: { readonly roofsOff: boolean } | null
+  /** Roofs off and the isolation as they were before the tour's first stop, to put back on leaving. */
+  readonly tourSaved: { readonly roofsOff: boolean; readonly isolation: Isolation | null } | null
   readonly enter: () => void
   readonly leave: () => void
   readonly play: () => void
@@ -60,7 +61,10 @@ export const usePresent = create<PresentState>((set, get) => ({
     const { presenting, saved, tourSaved } = get()
     if (!presenting) return
     if (saved) usePlanStore.getState().setLabelMode(saved.labelMode)
-    if (tourSaved) usePlanStore.getState().setRoofsOff(tourSaved.roofsOff)
+    if (tourSaved) {
+      usePlanStore.getState().setRoofsOff(tourSaved.roofsOff)
+      useIsolate.setState({ isolation: tourSaved.isolation })
+    }
     set({ presenting: false, saved: null, playing: false, previewHour: null, orbit: false, tour: null, tourSaved: null })
   },
   play: () => set((s) => ({ playing: true, previewHour: s.previewHour ?? START_HOUR })),
@@ -72,8 +76,13 @@ export const usePresent = create<PresentState>((set, get) => ({
     const tour = Math.max(0, Math.min(TALK_TOUR.length - 1, Math.round(index)))
     const stop = TALK_TOUR[tour]
     const s = usePlanStore.getState()
-    const tourSaved = get().tourSaved ?? { roofsOff: s.roofsOff }
+    const tourSaved = get().tourSaved ?? { roofsOff: s.roofsOff, isolation: useIsolate.getState().isolation }
     s.setRoofsOff(stop.roofsOff)
+    // a stop on objects fades everything else and names what is in focus; a whole-site stop does neither
+    const focus = stop.focus.filter((id) => !!s.plan.objects[id])
+    const keep = new Set(focus)
+    useIsolate.setState({ isolation: focus.length ? { focus, group: null, name: 'Talk tour', rest: new Set(s.plan.order.filter((id) => !keep.has(id))) } : null })
+    s.setLabelMode(focus.length ? 'all' : 'none')
     usePoseRequest.getState().flyToPose(tourPose(stop, s.site, s.plan))
     set({ tour, tourSaved, orbit: stop.orbit })
   },

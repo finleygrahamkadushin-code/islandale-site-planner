@@ -583,7 +583,20 @@ button.primary:hover:not(:disabled) { border-color: var(--fg); }
 }
 .present-tour { display: flex; align-items: center; gap: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
 .present-tour .icon-only { min-width: 36px; min-height: 36px; border-radius: 9px; }
-.present-tour-caption { min-width: 300px; text-align: center; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.present-tour-caption { min-width: 220px; text-align: center; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.present-bar.touring .present-tour-caption { min-width: 90px; }
+.present-bar.touring .present-views { display: none; }
+.present-tour-title {
+  position: absolute; left: 50%; top: 20px; transform: translateX(-50%); z-index: 3;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  max-width: min(880px, calc(100vw - 200px)); padding: 12px 22px; border: 1px solid var(--line); border-radius: 14px;
+  background: var(--glass); backdrop-filter: blur(14px); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35); text-align: center;
+}
+.present-tour-title strong { font-size: 24px; line-height: 1.2; }
+.present-tour-title span { font-size: 16px; line-height: 1.35; }
+/* a tour stop names what is in focus: Present hides every label, a stop shows its own, larger */
+.app.presenting.touring .labels { display: block; }
+.app.touring .label { font-size: 15px; font-weight: 600; padding: 6px 11px; }
 .present-views { display: flex; flex-wrap: wrap; gap: 4px; }
 .present-views button { min-height: 36px; padding: 6px 14px; border-color: transparent; border-radius: 9px; font-size: 14px; }
 .present-views button.on { background: var(--tool-on-bg); border-color: var(--accent); color: var(--fg); }

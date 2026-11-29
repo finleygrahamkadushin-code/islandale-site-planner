@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from 'vitest'
 import { usePlanStore } from '../store/planStore'
 import { elevationAt } from '../site/terrain'
 import { usePoseRequest } from '../scene/cameraFocus'
+import { useIsolate } from '../tools/isolate'
 import { usePresent } from './present'
 import { TALK_TOUR, tourKey, tourPose } from './talkTour'
 
@@ -71,6 +72,19 @@ describe('the talk tour stops', () => {
     expect(pose).toEqual(tourPose(TALK_TOUR[0], site, empty))
   })
 
+  test('every stop says what to look at, and a stop on objects keeps those objects in focus', () => {
+    for (const stop of TALK_TOUR) {
+      expect(stop.note.length).toBeGreaterThan(10)
+      if ('objects' in stop.look) for (const id of stop.look.objects) expect(stop.focus).toContain(id)
+      else expect(stop.focus).toEqual([])
+    }
+  })
+
+  test('the roof deck stops keep what stands on the roof deck in focus', () => {
+    const roofDeck = TALK_TOUR.find((s) => s.id === 'prow-roof-deck')!
+    expect(roofDeck.focus).toEqual(expect.arrayContaining(['C-0', 'C-firepit', 'C-kitchen', 'C-dining']))
+  })
+
   test('the plans show rooms: the cabin stops turn roofs off, the roof stop keeps them on', () => {
     expect(TALK_TOUR.some((s) => s.roofsOff)).toBe(true)
     expect(TALK_TOUR.find((s) => s.section === 5)?.roofsOff).toBe(false)
@@ -83,6 +97,7 @@ describe('stepping through the tour in Present mode', () => {
     present().leave()
     store().loadScheme('C')
     store().setRoofsOff(false)
+    useIsolate.getState().leave()
     history().clear()
   })
 
@@ -127,6 +142,50 @@ describe('stepping through the tour in Present mode', () => {
     // Assert
     expect(store().roofsOff).toBe(false)
     expect(present().orbit).toBe(true)
+  })
+
+  test('a stop on objects fades everything else and names what is in focus', () => {
+    // Arrange
+    present().enter()
+    const index = TALK_TOUR.findIndex((s) => s.id === 'elders-rooms')
+
+    // Act
+    present().tourGo(index)
+
+    // Assert
+    const isolation = useIsolate.getState().isolation
+    expect(isolation?.focus).toEqual(TALK_TOUR[index].focus)
+    expect(isolation?.rest.has('C-3')).toBe(false)
+    expect(isolation?.rest.has('C-0')).toBe(true)
+    expect(isolation?.rest.has('C-10')).toBe(true)
+    expect(store().labelMode).toBe('all')
+  })
+
+  test('a whole-site stop fades nothing and shows no names', () => {
+    // Arrange
+    present().enter()
+    present().tourGo(TALK_TOUR.findIndex((s) => s.id === 'elders-rooms'))
+
+    // Act
+    present().tourGo(0)
+
+    // Assert
+    expect(useIsolate.getState().isolation).toBeNull()
+    expect(store().labelMode).toBe('none')
+  })
+
+  test('leaving Present ends the fade and puts the labels back', () => {
+    // Arrange
+    store().setLabelMode('all')
+    present().enter()
+    present().tourGo(TALK_TOUR.findIndex((s) => s.id === 'elders-rooms'))
+
+    // Act
+    present().leave()
+
+    // Assert
+    expect(useIsolate.getState().isolation).toBeNull()
+    expect(store().labelMode).toBe('all')
   })
 
   test('leaving Present ends the tour and puts roofs back as they were', () => {

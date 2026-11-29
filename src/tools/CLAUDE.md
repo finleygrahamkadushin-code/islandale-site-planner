@@ -24,7 +24,7 @@ The editing tools (Phase 4A): the one current tool (Select, Place, Paint, Connec
 | Align and distribute several objects | `arrange.ts`, `../store/toolActions.ts` (`alignObjects`, `distributeObjects`), the buttons in `../ui/Inspector.tsx` |
 | Group drag (drag any selected object) | `useDragMove.ts` (commits through `nudgeObjects`); `DragState.group` in `../scene/editing.ts` |
 | Groups: group and ungroup (Cmd/Ctrl+G, Shift ungroups), a click picking the whole group, copies' groups | `groups.ts` (pure), `../store/toolActions.ts` (`groupObjects`, `ungroupObjects`, `duplicateObjects`), the buttons in `../ui/Inspector.tsx`, the keys in `../ui/useKeyboardShortcuts.ts` |
-| Isolate and edit: double-click to work on an object or group alone, Esc leaves | `isolate.ts` (the view-state store, `isolationFor`), `IsolateChip.tsx` (the chip, and leaving on Present or when what was isolated is gone); the double-click and the fade are in `../scene/PlanObjects.tsx` and `../scene/Ghosted.tsx`, the empty-space double-click in `../scene/Scene.tsx` |
+| Isolate and edit: double-click to work on an object or group alone, Esc leaves | `isolate.ts` (the view-state store, `isolationFor`), `IsolateChip.tsx` (the chip, and leaving on Present or when what was isolated is gone; a talk-tour stop's fade is the one isolation Present keeps); the double-click and the fade are in `../scene/PlanObjects.tsx` and `../scene/Ghosted.tsx`, the empty-space double-click in `../scene/Scene.tsx` |
 | The "Placing: … · Esc stops" chip | `ModeChip.tsx` (Paint keeps its own `../buildings/paint/PaintHud.tsx`) |
 | How the strip, library and tooltips look | the "Tools (4A)" block at the end of `../app/styles.css` |
 
